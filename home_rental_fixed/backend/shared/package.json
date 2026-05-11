@@ -1,0 +1,10 @@
+{
+  "name": "shared",
+  "version": "1.0.0",
+  "description": "Shared libraries for Rental Platform",
+  "main": "index.js",
+  "dependencies": {
+    "winston": "^3.11.0",
+    "@elastic/elasticsearch": "^8.10.0"
+  }
+}

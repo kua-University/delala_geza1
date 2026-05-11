@@ -1,0 +1,100 @@
+services:
+  # API Gateway
+  api-gateway:
+    build: ../backend/api-gateway
+    ports:
+      - "3000:3000"
+    depends_on:
+      - redis
+      - property-service
+      - booking-service
+      - auth-service
+    networks:
+      - rental-network
+
+  # Backend Services
+  property-service:
+    build: ../backend/property-service
+    ports:
+      - "3002:3002"
+    depends_on:
+      - postgres
+    networks:
+      - rental-network
+
+  booking-service:
+    build: ../backend/booking-service
+    ports:
+      - "3003:3003"
+    depends_on:
+      - postgres
+    networks:
+      - rental-network
+
+  auth-service:
+    build: ../backend/auth-service
+    ports:
+      - "3004:3004"
+    depends_on:
+      - postgres
+    networks:
+      - rental-network
+
+  # Databases
+  postgres:
+    image: postgis/postgis:15-3.4
+    environment:
+      POSTGRES_DB: rentals
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../database/migrations:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    networks:
+      - rental-network
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass redispass --appendonly yes
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - rental-network
+
+  # Monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - rental-network
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    networks:
+      - rental-network
+
+volumes:
+  postgres-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  rental-network:
+    driver: bridge
